@@ -53,6 +53,56 @@ container =
   })
 ```
 
+## Networked Example
+
+Dockhand also supports the common "create a Docker network, start a few
+containers, connect them, and tear everything down" workflow.
+
+```elixir
+network = Dockhand.new_network("cluster-test")
+{:ok, network_id} = Dockhand.create_network(network)
+
+db_config =
+  Dockhand.new_container("postgres:16",
+    environment: %{
+      "POSTGRES_PASSWORD" => "postgres",
+      "POSTGRES_DB" => "app_test"
+    },
+    exposed_ports: [5432]
+  )
+
+app_config =
+  Dockhand.new_container("my_app_integration:latest",
+    cmd: ["start"],
+    environment: %{
+      "DATABASE_HOST" => "db",
+      "DATABASE_PORT" => "5432"
+    },
+    restart_policy: %{Name: "always"}
+  )
+
+{:ok, db_container} = Dockhand.run_container(db_config, "db")
+{:ok, app_container} = Dockhand.run_container(app_config, "app")
+
+:ok = Dockhand.connect_to_network(network_id, db_container, %{})
+:ok = Dockhand.connect_to_network(network_id, app_container, %{})
+
+:ok = Dockhand.wait_healthy_container(db_container)
+
+# ... run your test ...
+
+:ok = Dockhand.disconnect_from_network(network_id, app_container)
+:ok = Dockhand.disconnect_from_network(network_id, db_container)
+
+:ok = Dockhand.stop_container(app_container, %{remove?: true})
+:ok = Dockhand.stop_container(db_container, %{remove?: true, remove_volume?: true})
+
+:ok = Dockhand.remove_network(network_id)
+```
+
+In practice, this is the shape Dockhand is good at: simple, explicit setup and
+cleanup for a few containers and one or two test networks.
+
 ## Configuration
 
 Dockhand talks directly to the Docker HTTP API.
@@ -63,14 +113,27 @@ Dockhand talks directly to the Docker HTTP API.
 - `:dockhand, :docker_api_ver` can be used to override the Docker API version.
   The default is `"v1.43"`.
 
+When connecting a container to a network, Docker may accept either a container
+ID or a container name, depending on what the daemon can resolve.
+
 ## Installation
 
-Add Dockhand to your dependencies in `mix.exs`:
+If Dockhand is published to Hex, consumers can add it like this:
 
 ```elixir
 def deps do
   [
     {:dockhand, "~> 0.1.0"}
+  ]
+end
+```
+
+Until it is published, use the Git repository instead:
+
+```elixir
+def deps do
+  [
+    {:dockhand, git: "https://github.com/lauragrechenko/dockhand.git", tag: "0.1.0"}
   ]
 end
 ```
