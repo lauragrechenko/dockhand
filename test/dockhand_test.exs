@@ -96,22 +96,27 @@ defmodule DockhandTest do
     :ok
   end
 
-  test "new_container keeps labels and normalizes integer ports" do
+  test "new_container keeps labels, hostname, and normalizes integer ports" do
     container =
-      Dockhand.new_container("nginx", exposed_ports: [8080], labels: %{"service" => "web"})
+      Dockhand.new_container("nginx",
+        hostname: "web.local",
+        exposed_ports: [8080],
+        labels: %{"service" => "web"}
+      )
 
     assert %Container{
              image: "nginx",
+             hostname: "web.local",
              exposed_ports: ["8080/tcp"],
              labels: %{"service" => "web"}
            } = container
   end
 
-  test "new_container supports omitted opts and preserves preformatted ports" do
+  test "new_container supports omitted opts and preserves tuple and string ports" do
     assert %Container{image: "redis", exposed_ports: []} = Container.new("redis")
 
-    assert %Container{exposed_ports: ["6379/udp"]} =
-             Container.new("redis", exposed_ports: ["6379/udp"])
+    assert %Container{exposed_ports: [{"4000/tcp", 14_000}, "6379/udp"]} =
+             Container.new("redis", exposed_ports: [{4000, 14_000}, "6379/udp"])
   end
 
   test "run returns tagged start errors instead of raising" do

@@ -67,6 +67,7 @@ defmodule DockhandApiTest do
   test "api create_container builds the Docker payload and returns the id" do
     container = %Container{
       image: "postgres:16",
+      hostname: "db.local",
       cmd: "postgres -c fsync=off",
       environment: %{"POSTGRES_DB" => "dockhand"},
       exposed_ports: [{"5432/tcp", 15_432}, "8080/tcp"],
@@ -87,6 +88,7 @@ defmodule DockhandApiTest do
                "Cmd" => "postgres -c fsync=off",
                "Env" => ["POSTGRES_DB=dockhand"],
                "ExposedPorts" => %{"5432/tcp" => %{}, "8080/tcp" => %{}},
+               "Hostname" => "db.local",
                "HostConfig" => %{
                  "Binds" => ["/tmp/data:/var/lib/postgresql/data:rw"],
                  "PortBindings" => %{

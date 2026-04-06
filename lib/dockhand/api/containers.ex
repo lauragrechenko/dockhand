@@ -205,6 +205,7 @@ defmodule Dockhand.Api.Containers do
 
     %{
       Image: container_config.image,
+      Hostname: container_config.hostname,
       Cmd: container_config.cmd,
       ExposedPorts: exposed_ports_config,
       Env: env_config,
